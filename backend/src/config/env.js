@@ -19,7 +19,7 @@ module.exports = {
   env,
   isProduction: env === 'production',
   port,
-  mongoUri: requireEnv('MONGODB_URI'),
+  mongoUri: process.env.MONGODB_URI || 'mongodb://<username>:<password>@<host>:<port>/<database>',
   jwtSecret: requireEnv('JWT_SECRET'),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '1d',
   corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:8080',

@@ -14,8 +14,13 @@ router.get('/', async (req, res, next) => {
     const tag = req.query.tag ? String(req.query.tag).trim().toLowerCase() : '';
     const sortBy = req.query.sortBy ? String(req.query.sortBy).trim() : 'createdAt';
     const sortOrder = req.query.sortOrder === 'asc' ? 1 : -1;
+    const publicOnly = req.query.publicOnly !== 'false';
 
     const filter = {};
+
+    if (publicOnly) {
+      filter.status = { $ne: 'archived' };
+    }
 
     if (cuisine) {
       filter.cuisine = new RegExp(cuisine, 'i');
@@ -23,7 +28,7 @@ router.get('/', async (req, res, next) => {
 
     if (status) {
       filter.status = { $in: [status], $ne: 'archived' };
-    } else {
+    } else if (publicOnly) {
       filter.status = { $ne: 'archived' };
     }
 
@@ -53,8 +58,35 @@ router.get('/', async (req, res, next) => {
       Restaurant.countDocuments(filter),
     ]);
 
+    const serializedRestaurants = restaurants.map((restaurant) => {
+      const deliveryEstimateMinutes = restaurant.deliveryEstimateMinutes || { min: 15, max: 30 };
+      const restaurantId = restaurant._id?.toString?.() || restaurant.id?.toString?.() || '';
+
+      return {
+        id: restaurantId,
+        _id: restaurantId,
+        name: restaurant.name,
+        slug: restaurant.slug,
+        cuisine: restaurant.cuisine,
+        description: restaurant.description,
+        tags: restaurant.tags || [],
+        image: restaurant.imageUrl,
+        imageUrl: restaurant.imageUrl,
+        address: restaurant.address,
+        priceRange: restaurant.priceRange,
+        deliveryTime: `${deliveryEstimateMinutes.min}-${deliveryEstimateMinutes.max} min`,
+        deliveryEstimateMinutes,
+        rating: restaurant.rating?.average || 0,
+        ratingCount: restaurant.rating?.count || 0,
+        menu: restaurant.menu || [],
+        status: restaurant.status,
+        createdAt: restaurant.createdAt,
+        updatedAt: restaurant.updatedAt,
+      };
+    });
+
     return res.status(200).json({
-      restaurants,
+      restaurants: serializedRestaurants,
       pagination: {
         page,
         limit,
@@ -108,7 +140,42 @@ router.get('/:id', async (req, res, next) => {
       return res.status(404).json({ message: 'Restaurant not found' });
     }
 
-    return res.status(200).json(restaurant);
+    const deliveryEstimateMinutes = restaurant.deliveryEstimateMinutes || { min: 15, max: 30 };
+    const restaurantId = restaurant._id?.toString?.() || restaurant.id?.toString?.() || '';
+
+    return res.status(200).json({
+      restaurant: {
+        id: restaurantId,
+        _id: restaurantId,
+        name: restaurant.name,
+        slug: restaurant.slug,
+        cuisine: restaurant.cuisine,
+        description: restaurant.description,
+        tags: restaurant.tags || [],
+        image: restaurant.imageUrl,
+        imageUrl: restaurant.imageUrl,
+        address: restaurant.address,
+        priceRange: restaurant.priceRange,
+        deliveryTime: `${deliveryEstimateMinutes.min}-${deliveryEstimateMinutes.max} min`,
+        deliveryEstimateMinutes,
+        rating: restaurant.rating?.average || 0,
+        ratingCount: restaurant.rating?.count || 0,
+        menu: (restaurant.menu || []).map((category) => ({
+          name: category.name,
+          description: category.description,
+          items: (category.items || []).map((item) => ({
+            name: item.name,
+            description: item.description,
+            imageUrl: item.imageUrl,
+            priceCents: item.priceCents,
+            isAvailable: item.isAvailable,
+          })),
+        })),
+        status: restaurant.status,
+        createdAt: restaurant.createdAt,
+        updatedAt: restaurant.updatedAt,
+      },
+    });
   } catch (error) {
     return next(error);
   }
