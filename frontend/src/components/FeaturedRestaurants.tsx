@@ -1,103 +1,32 @@
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Star, Clock, MapPin, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Link } from 'react-router-dom';
+import { apiGet } from '@/lib/api';
 
-const restaurants = [
-  {
-    id: 1,
-    name: 'Fresh Harvest',
-    image: 'https://images.unsplash.com/photo-1565299585323-38d6b0865b47?auto=format&fit=crop&q=80&w=400&h=250',
-    cuisine: 'Healthy • Salads • Bowls',
-    rating: 4.8,
-    deliveryTime: '15-30 min',
-    distance: '0.8 mi',
-    featured: true,
-    delay: '0',
-  },
-  {
-    id: 2,
-    name: 'Italiano Pasta',
-    image: 'https://images.unsplash.com/photo-1563379926898-05f4575a45d8?auto=format&fit=crop&q=80&w=400&h=250',
-    cuisine: 'Italian • Pasta • Pizza',
-    rating: 4.6,
-    deliveryTime: '20-35 min',
-    distance: '1.2 mi',
-    featured: false,
-    delay: '100',
-  },
-  {
-    id: 3,
-    name: 'Sushi Palace',
-    image: 'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&q=80&w=400&h=250',
-    cuisine: 'Japanese • Sushi • Asian',
-    rating: 4.9,
-    deliveryTime: '25-40 min',
-    distance: '1.5 mi',
-    featured: true,
-    delay: '200',
-  },
-  {
-    id: 4,
-    name: 'Burger Joint',
-    image: 'https://images.unsplash.com/photo-1565299507177-b0ac66763828?auto=format&fit=crop&q=80&w=400&h=250',
-    cuisine: 'American • Burgers • Fries',
-    rating: 4.7,
-    deliveryTime: '15-25 min',
-    distance: '0.5 mi',
-    featured: false,
-    delay: '300',
-  },
-  {
-    id: 5,
-    name: 'Spice of India',
-    image: 'https://images.unsplash.com/photo-1585937421612-70a008356475?auto=format&fit=crop&q=80&w=400&h=250',
-    cuisine: 'Indian • Curry • Naan',
-    rating: 4.5,
-    deliveryTime: '25-40 min',
-    distance: '1.8 mi',
-    featured: true,
-    delay: '400',
-  },
-  {
-    id: 6,
-    name: 'Mediterranean Delight',
-    image: 'https://images.unsplash.com/photo-1590846406792-0adc7f938f1d?auto=format&fit=crop&q=80&w=400&h=250',
-    cuisine: 'Mediterranean • Falafel • Hummus',
-    rating: 4.4,
-    deliveryTime: '20-35 min',
-    distance: '1.3 mi',
-    featured: false,
-    delay: '500',
-  },
-  {
-    id: 7,
-    name: 'Taco Fiesta',
-    image: 'https://images.unsplash.com/photo-1513456852971-30c0b8199d4d?auto=format&fit=crop&q=80&w=400&h=250',
-    cuisine: 'Mexican • Tacos • Burritos',
-    rating: 4.3,
-    deliveryTime: '15-30 min',
-    distance: '0.9 mi',
-    featured: true,
-    delay: '600',
-  },
-  {
-    id: 8,
-    name: 'Noodle House',
-    image: 'https://images.unsplash.com/photo-1556040220-4096d522378d?auto=format&fit=crop&q=80&w=400&h=250',
-    cuisine: 'Asian • Ramen • Pho',
-    rating: 4.6,
-    deliveryTime: '20-35 min',
-    distance: '1.1 mi',
-    featured: false,
-    delay: '700',
-  },
-];
+interface RestaurantSummary {
+  id: string;
+  name: string;
+  image?: string;
+  imageUrl?: string;
+  cuisine: string;
+  tags?: string[];
+  rating: number;
+  deliveryTime: string;
+  deliveryEstimateMinutes?: { min: number; max: number };
+  priceRange?: string;
+  description?: string;
+  featured?: boolean;
+  delay?: number;
+}
 
-const RestaurantCard = ({ restaurant }: { restaurant: typeof restaurants[0] }) => {
-  const { id, name, image, cuisine, rating, deliveryTime, distance, featured, delay } = restaurant;
+const RestaurantCard = ({ restaurant }: { restaurant: RestaurantSummary }) => {
+  const { id, name, image, imageUrl, cuisine, rating, deliveryTime, deliveryEstimateMinutes, priceRange, featured, delay } = restaurant;
+  const fallbackImage = 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&q=80&w=400&h=250';
+  const restaurantImage = image || imageUrl || fallbackImage;
+  const restaurantTags = restaurant.tags?.slice(0, 3).join(' • ') || cuisine;
   
   return (
     <div 
@@ -105,7 +34,7 @@ const RestaurantCard = ({ restaurant }: { restaurant: typeof restaurants[0] }) =
         "group relative bg-white rounded-xl overflow-hidden border border-food-100 shadow-soft hover-lift",
         "animate-fade-up"
       )}
-      style={{ animationDelay: `${delay}ms` }}
+      style={{ animationDelay: `${delay ?? 0}ms` }}
     >
       {/* Featured tag */}
       {featured && (
@@ -119,7 +48,7 @@ const RestaurantCard = ({ restaurant }: { restaurant: typeof restaurants[0] }) =
       {/* Restaurant image */}
       <div className="relative w-full h-48 overflow-hidden">
         <img 
-          src={image} 
+          src={restaurantImage} 
           alt={name} 
           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
@@ -131,7 +60,7 @@ const RestaurantCard = ({ restaurant }: { restaurant: typeof restaurants[0] }) =
       {/* Restaurant info */}
       <div className="p-5">
         <h3 className="font-semibold text-lg mb-1">{name}</h3>
-        <p className="text-muted-foreground text-sm mb-3">{cuisine}</p>
+        <p className="text-muted-foreground text-sm mb-3">{restaurantTags}</p>
         
         <div className="flex flex-wrap gap-3 text-sm">
           <div className="flex items-center gap-1">
@@ -141,12 +70,12 @@ const RestaurantCard = ({ restaurant }: { restaurant: typeof restaurants[0] }) =
           
           <div className="flex items-center gap-1">
             <Clock className="w-4 h-4 text-food-orange" />
-            <span>{deliveryTime}</span>
+            <span>{deliveryTime || `${deliveryEstimateMinutes?.min ?? 15}-${deliveryEstimateMinutes?.max ?? 30} min`}</span>
           </div>
           
           <div className="flex items-center gap-1">
             <MapPin className="w-4 h-4 text-food-blue" />
-            <span>{distance}</span>
+            <span>{priceRange || '$$'}</span>
           </div>
         </div>
       </div>
@@ -164,6 +93,37 @@ const RestaurantCard = ({ restaurant }: { restaurant: typeof restaurants[0] }) =
 };
 
 const FeaturedRestaurants = () => {
+  const [restaurants, setRestaurants] = useState<RestaurantSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadRestaurants = async () => {
+      try {
+        const response = await apiGet<{ restaurants: RestaurantSummary[] }>('/api/restaurants?limit=6&publicOnly=true');
+        if (isMounted) {
+          setRestaurants(response.restaurants.map((restaurant, index) => ({ ...restaurant, featured: index % 2 === 0, delay: index * 100 })));
+          setError(null);
+        }
+      } catch (err) {
+        if (isMounted) {
+          setError(err instanceof Error ? err.message : 'Unable to load restaurants');
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadRestaurants();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
   return (
     <section id="restaurants" className="section-padding">
       <div className="container mx-auto px-6">
@@ -193,11 +153,23 @@ const FeaturedRestaurants = () => {
           </Link>
         </div>
         
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {restaurants.slice(0, 6).map((restaurant, index) => (
-            <RestaurantCard key={index} restaurant={restaurant} />
-          ))}
-        </div>
+        {loading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {Array.from({ length: 6 }).map((_, index) => (
+              <div key={index} className="h-80 animate-pulse rounded-xl bg-muted" />
+            ))}
+          </div>
+        ) : error ? (
+          <div className="rounded-xl border border-dashed border-muted-foreground/20 p-8 text-center text-muted-foreground">
+            {error}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {restaurants.map((restaurant) => (
+              <RestaurantCard key={restaurant.id} restaurant={restaurant} />
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

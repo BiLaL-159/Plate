@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Star, Clock, MapPin, Search, SlidersHorizontal } from 'lucide-react';
+import { apiGet } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -32,213 +33,39 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { cn } from '@/lib/utils';
 
-const baseRestaurants = [
-  {
-    id: 1,
-    name: 'Fresh Harvest',
-    image: 'https://images.unsplash.com/photo-1565299585323-38d6b0865b47?auto=format&fit=crop&q=80&w=400&h=250',
-    cuisine: 'Healthy',
-    tags: ['Salads', 'Bowls', 'Organic'],
-    rating: 4.8,
-    deliveryTime: '15-30 min',
-    distance: '0.8 mi',
-    priceRange: '$$',
-    description: 'Fresh, organic ingredients crafted into nutritious and delicious meals.',
-  },
-  {
-    id: 2,
-    name: 'Italiano Pasta',
-    image: 'https://images.unsplash.com/photo-1563379926898-05f4575a45d8?auto=format&fit=crop&q=80&w=400&h=250',
-    cuisine: 'Italian',
-    tags: ['Pasta', 'Pizza', 'Wine'],
-    rating: 4.6,
-    deliveryTime: '20-35 min',
-    distance: '1.2 mi',
-    priceRange: '$$$',
-    description: 'Authentic Italian cuisine with homemade pasta and wood-fired pizzas.',
-  },
-  {
-    id: 3,
-    name: 'Sushi Palace',
-    image: 'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&q=80&w=400&h=250',
-    cuisine: 'Japanese',
-    tags: ['Sushi', 'Asian', 'Seafood'],
-    rating: 4.9,
-    deliveryTime: '25-40 min',
-    distance: '1.5 mi',
-    priceRange: '$$$',
-    description: 'Premium Japanese sushi and sashimi made with the freshest seafood.',
-  },
-  {
-    id: 4,
-    name: 'Burger Joint',
-    image: 'https://images.unsplash.com/photo-1565299507177-b0ac66763828?auto=format&fit=crop&q=80&w=400&h=250',
-    cuisine: 'American',
-    tags: ['Burgers', 'Fries', 'Shakes'],
-    rating: 4.7,
-    deliveryTime: '15-25 min',
-    distance: '0.5 mi',
-    priceRange: '$$',
-    description: 'Juicy, handcrafted burgers made with 100% beef.',
-  },
-  {
-    id: 5,
-    name: 'Spice of India',
-    image: 'https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=400&h=250&q=80',
-    cuisine: 'Indian',
-    tags: ['Curry', 'Naan', 'Tandoori', 'Biryani'],
-    rating: 4.7,
-    deliveryTime: '25-40 min',
-    distance: '1.8 mi',
-    priceRange: '$$',
-    description: 'Authentic Indian cuisine with bold flavors and aromatic spices from all regions of India. Specializing in both North and South Indian delicacies.',
-  },
-  {
-    id: 6,
-    name: 'Mediterranean Delight',
-    image: 'https://images.unsplash.com/photo-1590846406792-0adc7f938f1d?auto=format&fit=crop&q=80&w=400&h=250',
-    cuisine: 'Mediterranean',
-    tags: ['Falafel', 'Hummus', 'Kebabs'],
-    rating: 4.4,
-    deliveryTime: '20-35 min',
-    distance: '1.3 mi',
-    priceRange: '$$',
-    description: 'Fresh Mediterranean cuisine featuring classic dishes from Greece and Lebanon.',
-  },
-  {
-    id: 7,
-    name: 'Taco Fiesta',
-    image: 'https://images.unsplash.com/photo-1513456852971-30c0b8199d4d?auto=format&fit=crop&q=80&w=400&h=250',
-    cuisine: 'Mexican',
-    tags: ['Tacos', 'Burritos', 'Margaritas'],
-    rating: 4.3,
-    deliveryTime: '15-30 min',
-    distance: '0.9 mi',
-    priceRange: '$',
-    description: 'Authentic Mexican street food with homemade salsas and fresh ingredients.',
-  },
-  {
-    id: 8,
-    name: 'Noodle House',
-    image: 'https://images.unsplash.com/photo-1556040220-4096d522378d?auto=format&fit=crop&q=80&w=400&h=250',
-    cuisine: 'Asian',
-    tags: ['Ramen', 'Pho', 'Dumplings'],
-    rating: 4.6,
-    deliveryTime: '20-35 min',
-    distance: '1.1 mi',
-    priceRange: '$$',
-    description: 'Asian fusion restaurant specializing in various noodle dishes.',
-  },
-  {
-    id: 9,
-    name: 'The Pizza Oven',
-    image: 'https://images.unsplash.com/photo-1593504049359-74330189a345?auto=format&fit=crop&q=80&w=400&h=250',
-    cuisine: 'Italian',
-    tags: ['Pizza', 'Calzone', 'Garlic Bread'],
-    rating: 4.7,
-    deliveryTime: '20-35 min',
-    distance: '1.4 mi',
-    priceRange: '$$',
-    description: 'Authentic wood-fired pizzas made with traditional Italian recipes and fresh ingredients.',
-  },
-  {
-    id: 10,
-    name: 'Green Garden',
-    image: 'https://images.unsplash.com/photo-1551218372-a8789b81b253?auto=format&fit=crop&q=80&w=400&h=250',
-    cuisine: 'Vegan',
-    tags: ['Plant-based', 'Organic', 'Gluten-Free'],
-    rating: 4.4,
-    deliveryTime: '20-35 min',
-    distance: '1.7 mi',
-    priceRange: '$$$',
-    description: 'Creative plant-based dishes that prove vegan food is anything but boring.',
-  },
-  {
-    id: 11,
-    name: 'Seafood Harbor',
-    image: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&q=80&w=400&h=250',
-    cuisine: 'Seafood',
-    tags: ['Fish', 'Lobster', 'Oysters'],
-    rating: 4.8,
-    deliveryTime: '25-40 min',
-    distance: '2.1 mi',
-    priceRange: '$$$$',
-    description: 'The freshest catches of the day prepared with expertise and creativity.',
-  },
-  {
-    id: 12,
-    name: 'Beijing Palace',
-    image: 'https://images.unsplash.com/photo-1503764654157-72d979d9af2f?auto=format&fit=crop&q=80&w=400&h=250',
-    cuisine: 'Chinese',
-    tags: ['Dim Sum', 'Noodles', 'Peking Duck'],
-    rating: 4.5,
-    deliveryTime: '25-40 min',
-    distance: '1.6 mi',
-    priceRange: '$$',
-    description: 'Traditional Chinese cuisine from various regions, with a focus on authenticity.',
-  },
-  {
-    id: 13,
-    name: 'Thai Spice',
-    image: 'https://images.unsplash.com/photo-1562565652-a0d8f0c59eb4?auto=format&fit=crop&q=80&w=400&h=250',
-    cuisine: 'Thai',
-    tags: ['Curry', 'Pad Thai', 'Spring Rolls'],
-    rating: 4.6,
-    deliveryTime: '20-35 min',
-    distance: '1.2 mi',
-    priceRange: '$$',
-    description: 'Bold and aromatic Thai dishes with the perfect balance of sweet, sour, and spicy flavors.',
-  },
-  {
-    id: 14,
-    name: 'Steakhouse Prime',
-    image: 'https://images.unsplash.com/photo-1600891964092-4316c288032e?auto=format&fit=crop&q=80&w=400&h=250',
-    cuisine: 'American',
-    tags: ['Steak', 'Ribs', 'Wine'],
-    rating: 4.9,
-    deliveryTime: '30-45 min',
-    distance: '2.4 mi',
-    priceRange: '$$$$',
-    description: 'Premium aged steaks and fine wines in an elegant atmosphere.',
-  },
-  {
-    id: 15,
-    name: 'Seoul Kitchen',
-    image: 'https://images.unsplash.com/photo-1590301157890-4810ed352733?auto=format&fit=crop&q=80&w=400&h=250',
-    cuisine: 'Korean',
-    tags: ['BBQ', 'Bibimbap', 'Kimchi'],
-    rating: 4.7,
-    deliveryTime: '25-40 min',
-    distance: '1.9 mi',
-    priceRange: '$$$',
-    description: 'Authentic Korean BBQ and traditional dishes full of umami and fermented flavors.',
-  },
-];
+interface RestaurantRecord {
+  id: string;
+  _id?: string;
+  name: string;
+  image?: string;
+  imageUrl?: string;
+  cuisine: string;
+  tags?: string[];
+  rating: number;
+  deliveryTime?: string;
+  deliveryEstimateMinutes?: { min: number; max: number };
+  priceRange?: string;
+  description?: string;
+}
 
-const getAllRestaurants = () => {
-  try {
-    const ownerRestaurants = JSON.parse(localStorage.getItem('restaurants') || '[]');
-    return [...baseRestaurants, ...ownerRestaurants];
-  } catch (error) {
-    console.error('Error loading owner restaurants:', error);
-    return baseRestaurants;
-  }
-};
+const getRestaurantImage = (restaurant: RestaurantRecord) => restaurant.image || restaurant.imageUrl || 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&q=80&w=400&h=250';
 
 const Restaurants = () => {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
   
-  const [restaurants, setRestaurants] = useState(getAllRestaurants());
+  const [restaurants, setRestaurants] = useState<RestaurantRecord[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [filteredRestaurants, setFilteredRestaurants] = useState(restaurants);
+  const [filteredRestaurants, setFilteredRestaurants] = useState<RestaurantRecord[]>([]);
   const [cuisineFilter, setCuisineFilter] = useState('all');
   const [priceFilter, setPriceFilter] = useState('all');
   const [ratingFilter, setRatingFilter] = useState([0]);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   
   const [currentPage, setCurrentPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const restaurantsPerPage = 6;
   
   const cuisines = ['all', ...new Set(restaurants.map(r => r.cuisine.toLowerCase()))];
@@ -251,7 +78,7 @@ const Restaurants = () => {
       result = result.filter(restaurant => 
         restaurant.name.toLowerCase().includes(term) || 
         restaurant.cuisine.toLowerCase().includes(term) ||
-        restaurant.tags.some(tag => tag.toLowerCase().includes(term))
+        (restaurant.tags || []).some(tag => tag.toLowerCase().includes(term))
       );
     }
     
@@ -274,7 +101,43 @@ const Restaurants = () => {
   }, [searchTerm, cuisineFilter, priceFilter, ratingFilter, restaurants]);
   
   useEffect(() => {
-    setRestaurants(getAllRestaurants());
+    let isMounted = true;
+
+    const loadRestaurants = async () => {
+      try {
+        const response = await apiGet<{ restaurants: RestaurantRecord[] }>('/api/restaurants?limit=20&publicOnly=true');
+        if (!isMounted) return;
+
+        const normalizedRestaurants = response.restaurants.map((restaurant) => ({
+          ...restaurant,
+          id: restaurant.id || restaurant._id || '',
+          image: restaurant.image || restaurant.imageUrl,
+          tags: restaurant.tags || [],
+          rating: restaurant.rating || 0,
+          deliveryTime: restaurant.deliveryTime || `${restaurant.deliveryEstimateMinutes?.min ?? 15}-${restaurant.deliveryEstimateMinutes?.max ?? 30} min`,
+          priceRange: restaurant.priceRange || '$$',
+          description: restaurant.description || 'Freshly prepared meals from this restaurant.',
+        }));
+
+        setRestaurants(normalizedRestaurants);
+        setFilteredRestaurants(normalizedRestaurants);
+        setError(null);
+      } catch (err) {
+        if (isMounted) {
+          setError(err instanceof Error ? err.message : 'Unable to load restaurants');
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadRestaurants();
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
   
   const totalPages = Math.ceil(filteredRestaurants.length / restaurantsPerPage);
@@ -389,7 +252,17 @@ const Restaurants = () => {
               </div>
             </div>
             
-            {filteredRestaurants.length === 0 ? (
+            {loading ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {Array.from({ length: 6 }).map((_, index) => (
+                  <div key={index} className="h-80 animate-pulse rounded-xl bg-muted" />
+                ))}
+              </div>
+            ) : error ? (
+              <div className="rounded-xl border border-dashed border-muted-foreground/20 p-8 text-center text-muted-foreground">
+                {error}
+              </div>
+            ) : filteredRestaurants.length === 0 ? (
               <div className="text-center py-12">
                 <h2 className="text-xl font-semibold mb-2">No restaurants found</h2>
                 <p className="text-muted-foreground">Try adjusting your filters or search terms</p>
@@ -406,7 +279,7 @@ const Restaurants = () => {
                       >
                         <div className="relative h-48 overflow-hidden">
                           <img 
-                            src={restaurant.image} 
+                            src={getRestaurantImage(restaurant)} 
                             alt={restaurant.name} 
                             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                           />
@@ -419,7 +292,7 @@ const Restaurants = () => {
                           <p className="text-muted-foreground text-sm mb-2">{restaurant.cuisine}</p>
                           
                           <div className="flex flex-wrap gap-2 mb-3">
-                            {restaurant.tags.slice(0, 3).map((tag, idx) => (
+                            {(restaurant.tags || []).slice(0, 3).map((tag, idx) => (
                               <span key={idx} className="text-xs px-2 py-1 bg-muted rounded-full">
                                 {tag}
                               </span>
@@ -441,7 +314,7 @@ const Restaurants = () => {
                             
                             <div className="flex items-center gap-1">
                               <MapPin className="w-4 h-4 text-food-blue" />
-                              <span>{restaurant.distance}</span>
+                              <span>{restaurant.priceRange || '$$'}</span>
                             </div>
                           </div>
                         </div>

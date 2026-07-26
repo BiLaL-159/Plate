@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { Star, Clock, MapPin, ChevronLeft, Plus, ShoppingCart, Trash, RefreshCw, Bell } from 'lucide-react';
+import { apiGet } from '@/lib/api';
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -9,163 +10,6 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import ScrollToTop from '@/components/ScrollToTop';
 import { toast } from "sonner";
-
-const getRestaurants = () => {
-  try {
-    const localRestaurants = JSON.parse(localStorage.getItem('restaurants') || '[]');
-    if (localRestaurants && localRestaurants.length > 0) {
-      return [...localRestaurants, ...allRestaurants];
-    }
-  } catch (error) {
-    console.error('Error getting restaurants from localStorage:', error);
-  }
-  return allRestaurants;
-};
-
-const allRestaurants = [
-  {
-    id: 1,
-    name: 'Fresh Harvest',
-    image: 'https://images.unsplash.com/photo-1565299585323-38d6b0865b47?auto=format&fit=crop&q=80&w=1000&h=400',
-    cuisine: 'Healthy',
-    tags: ['Salads', 'Bowls', 'Organic'],
-    rating: 4.8,
-    deliveryTime: '15-30 min',
-    distance: '0.8 mi',
-    priceRange: '$$',
-    description: 'Fresh, organic ingredients crafted into nutritious and delicious meals. Perfect for health-conscious food lovers.',
-    menu: {
-      featured: [
-        { id: 'f1', name: 'Signature Harvest Bowl', price: 14.99, image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&q=80&w=300&h=200', description: 'Quinoa, avocado, roasted veggies, and our special tahini dressing' },
-        { id: 'f2', name: 'Superfood Salad', price: 12.99, image: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&q=80&w=300&h=200', description: 'Kale, spinach, berries, nuts, and lemon vinaigrette' },
-      ],
-      mains: [
-        { id: 'm1', name: 'Mediterranean Bowl', price: 15.99, image: 'https://images.unsplash.com/photo-1593560708920-61dd98c46a4e?auto=format&fit=crop&q=80&w=300&h=200', description: 'Falafel, hummus, tabbouleh, and pita with tzatziki' },
-        { id: 'm2', name: 'Protein Power Bowl', price: 16.99, image: 'https://images.unsplash.com/photo-1539136788836-5699e78bfc75?auto=format&fit=crop&q=80&w=300&h=200', description: 'Grilled chicken, sweet potatoes, broccoli, and avocado' },
-        { id: 'm3', name: 'Vegan Delight Bowl', price: 14.99, image: 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&q=80&w=300&h=200', description: 'Tofu, brown rice, edamame, carrots, and sesame ginger sauce' },
-      ],
-      salads: [
-        { id: 's1', name: 'Classic Caesar', price: 11.99, image: 'https://images.unsplash.com/photo-1551248429-40975aa4de74?auto=format&fit=crop&q=80&w=300&h=200', description: 'Romaine, parmesan crisps, croutons, and our house-made dressing' },
-        { id: 's2', name: 'Greek Goddess', price: 12.99, image: 'https://images.unsplash.com/photo-1623428187969-5da2dcea5ebf?auto=format&fit=crop&q=80&w=300&h=200', description: 'Mixed greens, feta, olives, cucumber, tomato, and herb vinaigrette' },
-        { id: 's3', name: 'Asian Crunch', price: 13.99, image: 'https://images.unsplash.com/photo-1607532941433-304659e8198a?auto=format&fit=crop&q=80&w=300&h=200', description: 'Cabbage slaw, cashews, mandarin oranges, and sesame dressing' },
-      ],
-      sides: [
-        { id: 'side1', name: 'Sweet Potato Fries', price: 5.99, image: 'https://images.unsplash.com/photo-1604152135912-04a022e23696?auto=format&fit=crop&q=80&w=300&h=200', description: 'Crispy baked sweet potato fries with chipotle aioli' },
-        { id: 'side2', name: 'Avocado Toast', price: 7.99, image: 'https://images.unsplash.com/photo-1588137378633-dea1336ce1e2?auto=format&fit=crop&q=80&w=300&h=200', description: 'Multigrain toast topped with avocado, microgreens, and seeds' },
-      ],
-      drinks: [
-        { id: 'd1', name: 'Green Machine Smoothie', price: 8.99, image: 'https://images.unsplash.com/photo-1610970881699-44a5587cabec?auto=format&fit=crop&q=80&w=300&h=200', description: 'Spinach, banana, pineapple, and coconut water' },
-        { id: 'd2', name: 'Berry Blast Smoothie', price: 8.99, image: 'https://images.unsplash.com/photo-1553530666-ba11a90a0083?auto=format&fit=crop&q=80&w=300&h=200', description: 'Mixed berries, yogurt, and honey' },
-        { id: 'd3', name: 'Kombucha', price: 6.99, image: 'https://images.unsplash.com/photo-1601412936791-9d05a0ab0dfe?auto=format&fit=crop&q=80&w=300&h=200', description: 'Locally brewed, various flavors available' },
-      ],
-    }
-  },
-  {
-    id: 2,
-    name: 'Italiano Pasta',
-    image: 'https://images.unsplash.com/photo-1563379926898-05f4575a45d8?auto=format&fit=crop&q=80&w=1000&h=400',
-    cuisine: 'Italian',
-    tags: ['Pasta', 'Pizza', 'Wine'],
-    rating: 4.6,
-    deliveryTime: '20-35 min',
-    distance: '1.2 mi',
-    priceRange: '$$$',
-    description: 'Authentic Italian cuisine with homemade pasta, wood-fired pizzas, and a selection of fine wines.',
-    menu: {
-      featured: [
-        { id: 'f1', name: 'Truffle Pasta', price: 22.99, image: 'https://images.unsplash.com/photo-1611270629569-8b357cb88da9?auto=format&fit=crop&q=80&w=300&h=200', description: 'Fresh fettuccine with black truffle cream sauce and parmesan' },
-        { id: 'f2', name: 'Margherita Pizza', price: 16.99, image: 'https://images.unsplash.com/photo-1593560708920-61dd98c46a4e?auto=format&fit=crop&q=80&w=300&h=200', description: 'San Marzano tomatoes, fresh mozzarella, basil, and olive oil' },
-      ],
-      appetizers: [
-        { id: 'a1', name: 'Bruschetta', price: 11.99, image: 'https://images.unsplash.com/photo-1572695157366-5e585ab2b49f?auto=format&fit=crop&q=80&w=300&h=200', description: 'Grilled bread topped with diced tomatoes, garlic, basil, and olive oil' },
-        { id: 'a2', name: 'Arancini', price: 13.99, image: 'https://images.unsplash.com/photo-1595295333158-4742f28fbd85?auto=format&fit=crop&q=80&w=300&h=200', description: 'Sicilian rice balls stuffed with mozzarella and peas' },
-        { id: 'a3', name: 'Antipasto Platter', price: 18.99, image: 'https://images.unsplash.com/photo-1626200419199-391ae4be7a9c?auto=format&fit=crop&q=80&w=300&h=200', description: 'Selection of Italian cured meats, cheeses, olives, and roasted vegetables' },
-      ],
-      pasta: [
-        { id: 'p1', name: 'Spaghetti Carbonara', price: 17.99, image: 'https://images.unsplash.com/photo-1612874742237-6526221588e3?auto=format&fit=crop&q=80&w=300&h=200', description: 'Pancetta, egg, black pepper, and pecorino cheese' },
-        { id: 'p2', name: 'Fettuccine Alfredo', price: 16.99, image: 'https://images.unsplash.com/photo-1645112411341-6c4fd023882c?auto=format&fit=crop&q=80&w=300&h=200', description: 'Creamy parmesan sauce with grilled chicken' },
-        { id: 'p3', name: 'Penne Arrabbiata', price: 15.99, image: 'https://images.unsplash.com/photo-1608897013039-887f21d8c804?auto=format&fit=crop&q=80&w=300&h=200', description: 'Spicy tomato sauce with garlic and red chili flakes' },
-      ],
-      pizza: [
-        { id: 'pizza1', name: 'Quattro Formaggi', price: 18.99, image: 'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&q=80&w=300&h=200', description: 'Four cheese pizza with mozzarella, gorgonzola, fontina, and parmesan' },
-        { id: 'pizza2', name: 'Diavola', price: 19.99, image: 'https://images.unsplash.com/photo-1604917877934-07d8d248d396?auto=format&fit=crop&q=80&w=300&h=200', description: 'Spicy salami, red peppers, mozzarella, and tomato sauce' },
-      ],
-      desserts: [
-        { id: 'des1', name: 'Tiramisu', price: 9.99, image: 'https://images.unsplash.com/photo-1571877227200-a0d98ea607e9?auto=format&fit=crop&q=80&w=300&h=200', description: 'Classic Italian dessert with coffee-soaked ladyfingers and mascarpone cream' },
-        { id: 'des2', name: 'Panna Cotta', price: 8.99, image: 'https://images.unsplash.com/photo-1488477129229-6428a0291777?auto=format&fit=crop&q=80&w=300&h=200', description: 'Vanilla bean and honey with berry compote' },
-      ],
-    }
-  },
-  {
-    id: 3,
-    name: 'Sushi Palace',
-    image: 'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&q=80&w=1000&h=400',
-    cuisine: 'Japanese',
-    tags: ['Sushi', 'Asian', 'Seafood'],
-    rating: 4.9,
-    deliveryTime: '25-40 min',
-    distance: '1.5 mi',
-    priceRange: '$$$',
-    description: 'Premium Japanese sushi and sashimi made with the freshest seafood and traditional techniques.',
-    menu: {
-      featured: [
-        { id: 'f1', name: 'Dragon Roll', price: 18.99, image: 'https://images.unsplash.com/photo-1553621042-f6e147245754?auto=format&fit=crop&q=80&w=300&h=200', description: 'Eel, cucumber, and avocado with eel sauce' },
-        { id: 'f2', name: 'Chef\'s Selection Sashimi', price: 28.99, image: 'https://images.unsplash.com/photo-1582450871972-ab5ca641643d?auto=format&fit=crop&q=80&w=300&h=200', description: 'Assortment of premium raw fish, chef\'s daily selection' },
-      ],
-      starters: [
-        { id: 's1', name: 'Edamame', price: 6.99, image: 'https://images.unsplash.com/photo-1564834724105-918b73d1b9e0?auto=format&fit=crop&q=80&w=300&h=200', description: 'Steamed soybeans with sea salt' },
-        { id: 's2', name: 'Miso Soup', price: 4.99, image: 'https://images.unsplash.com/photo-1607330289024-1535c6b4e1c1?auto=format&fit=crop&q=80&w=300&h=200', description: 'Traditional Japanese soup with tofu, seaweed, and green onion' },
-        { id: 's3', name: 'Gyoza', price: 9.99, image: 'https://images.unsplash.com/photo-1632757488122-3ebec352f2cd?auto=format&fit=crop&q=80&w=300&h=200', description: 'Pan-fried pork and vegetable dumplings' },
-      ],
-      rolls: [
-        { id: 'r1', name: 'California Roll', price: 11.99, image: 'https://images.unsplash.com/photo-1617196034183-421b4917c92d?auto=format&fit=crop&q=80&w=300&h=200', description: 'Crab, cucumber, and avocado' },
-        { id: 'r2', name: 'Spicy Tuna Roll', price: 13.99, image: 'https://images.unsplash.com/photo-1558985250-27a406d64cb3?auto=format&fit=crop&q=80&w=300&h=200', description: 'Tuna, spicy mayo, and cucumber' },
-        { id: 'r3', name: 'Rainbow Roll', price: 16.99, image: 'https://images.unsplash.com/photo-1633478562774-56ba7f3a9729?auto=format&fit=crop&q=80&w=300&h=200', description: 'California roll topped with assorted fish' },
-      ],
-      nigiri: [
-        { id: 'n1', name: 'Salmon Nigiri (2 pcs)', price: 8.99, image: 'https://images.unsplash.com/photo-1618040996337-11b4a5ed1d30?auto=format&fit=crop&q=80&w=300&h=200', description: 'Fresh salmon over seasoned rice' },
-        { id: 'n2', name: 'Tuna Nigiri (2 pcs)', price: 9.99, image: 'https://images.unsplash.com/photo-1648147129229-cbcf0e650efc?auto=format&fit=crop&q=80&w=300&h=200', description: 'Fresh tuna over seasoned rice' },
-      ],
-      bowls: [
-        { id: 'b1', name: 'Chirashi Bowl', price: 22.99, image: 'https://images.unsplash.com/photo-1614975059251-991411b0823d?auto=format&fit=crop&q=80&w=300&h=200', description: 'Assorted sashimi over sushi rice' },
-        { id: 'b2', name: 'Poke Bowl', price: 17.99, image: 'https://images.unsplash.com/photo-1626458176058-767fc827c738?auto=format&fit=crop&q=80&w=300&h=200', description: 'Marinated tuna, rice, avocado, edamame, cucumber, and spicy mayo' },
-      ],
-    }
-  },
-  {
-    id: 4,
-    name: 'Burger Joint',
-    image: 'https://images.unsplash.com/photo-1565299507177-b0ac66763828?auto=format&fit=crop&q=80&w=1000&h=400',
-    cuisine: 'American',
-    tags: ['Burgers', 'Fries', 'Shakes'],
-    rating: 4.7,
-    deliveryTime: '15-25 min',
-    distance: '0.5 mi',
-    priceRange: '$$',
-    description: 'Juicy, handcrafted burgers made with 100% beef, served with crispy fries and creamy milkshakes.',
-    menu: {
-      featured: [
-        { id: 'f1', name: 'Classic Cheeseburger', price: 12.99, image: 'https://images.unsplash.com/photo-1565299507177-b0ac66763828?auto=format&fit=crop&q=80&w=300&h=200', description: 'Beef patty, American cheese, lettuce, tomato, and house sauce' },
-        { id: 'f2', name: 'Bacon BBQ Burger', price: 15.99, image: 'https://images.unsplash.com/photo-1553979459-d2229ba7433b?auto=format&fit=crop&q=80&w=300&h=200', description: 'Beef patty, cheddar, bacon, BBQ sauce, and crispy onions' },
-      ],
-      burgers: [
-        { id: 'b1', name: 'Mushroom Swiss', price: 14.99, image: 'https://images.unsplash.com/photo-1572802419224-296b0aeee0d9?auto=format&fit=crop&q=80&w=300&h=200', description: 'Beef patty, sautéed mushrooms, Swiss cheese, and garlic aioli' },
-        { id: 'b2', name: 'Veggie Burger', price: 13.99, image: 'https://images.unsplash.com/photo-1585238342070-61e1e768b1ff?auto=format&fit=crop&q=80&w=300&h=200', description: 'Plant-based patty, avocado, lettuce, tomato, and special sauce' },
-        { id: 'b3', name: 'Double Trouble', price: 18.99, image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&q=80&w=300&h=200', description: 'Two beef patties, double cheese, bacon, and all the fixings' },
-      ],
-      sides: [
-        { id: 's1', name: 'Classic Fries', price: 4.99, image: 'https://images.unsplash.com/photo-1630384060421-cb20d0e0649d?auto=format&fit=crop&q=80&w=300&h=200', description: 'Crispy golden fries with house seasoning' },
-        { id: 's2', name: 'Onion Rings', price: 5.99, image: 'https://images.unsplash.com/photo-1639024471283-03518883512d?auto=format&fit=crop&q=80&w=300&h=200', description: 'Beer-battered onion rings with chipotle dip' },
-        { id: 's3', name: 'Loaded Tots', price: 7.99, image: 'https://images.unsplash.com/photo-1541592106381-b31e9677c0e5?auto=format&fit=crop&q=80&w=300&h=200', description: 'Tater tots topped with cheese, bacon, sour cream, and green onions' },
-      ],
-      shakes: [
-        { id: 'sh1', name: 'Vanilla Shake', price: 6.99, image: 'https://images.unsplash.com/photo-1625772299848-391b6a87d7b3?auto=format&fit=crop&q=80&w=300&h=200', description: 'Creamy vanilla ice cream blended to perfection' },
-        { id: 'sh2', name: 'Chocolate Shake', price: 6.99, image: 'https://images.unsplash.com/photo-1572490122747-3968b75cc699?auto=format&fit=crop&q=80&w=300&h=200', description: 'Rich chocolate ice cream with chocolate syrup' },
-        { id: 'sh3', name: 'Strawberry Shake', price: 7.99, image: 'https://images.unsplash.com/photo-1579954115545-a95591f28bfc?auto=format&fit=crop&q=80&w=300&h=200', description: 'Fresh strawberries blended with vanilla ice cream' },
-      ],
-    }
-  },
-];
 
 interface MenuItem {
   id: string;
@@ -178,6 +22,21 @@ interface MenuItem {
 interface MenuSection {
   title: string;
   items: MenuItem[];
+}
+
+interface RestaurantDetail {
+  id: string;
+  name: string;
+  image?: string;
+  imageUrl?: string;
+  cuisine?: string;
+  tags?: string[];
+  rating?: number;
+  deliveryTime?: string;
+  deliveryEstimateMinutes?: { min: number; max: number };
+  priceRange?: string;
+  description?: string;
+  menu?: Array<{ name: string; description?: string; items: Array<{ name: string; description?: string; imageUrl?: string; priceCents?: number; isAvailable?: boolean }> }>;
 }
 
 const OrderStatus = ({ orderId }: { orderId: string | null }) => {
@@ -310,12 +169,34 @@ const RestaurantMenu = () => {
   const [activeTab, setActiveTab] = useState<string>('featured');
   const [cartItems, setCartItems] = useState<{ item: MenuItem; quantity: number }[]>([]);
   const [orderId, setOrderId] = useState<string | null>(null);
-  
-  const restaurant = getRestaurants().find(r => r.id.toString() === id);
+  const [restaurant, setRestaurant] = useState<RestaurantDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   
   useEffect(() => {
     if (!id) return;
-    
+
+    let isMounted = true;
+
+    const loadRestaurant = async () => {
+      try {
+        const response = await apiGet<{ restaurant: RestaurantDetail }>('/api/restaurants/' + id);
+        if (!isMounted) return;
+        setRestaurant(response.restaurant);
+        setError(null);
+      } catch (err) {
+        if (isMounted) {
+          setError(err instanceof Error ? err.message : 'Unable to load restaurant');
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadRestaurant();
+
     try {
       const savedCart = localStorage.getItem(`cart-${id}`);
       if (savedCart) {
@@ -324,6 +205,10 @@ const RestaurantMenu = () => {
     } catch (error) {
       console.error('Error loading cart:', error);
     }
+
+    return () => {
+      isMounted = false;
+    };
   }, [id]);
   
   useEffect(() => {
@@ -338,13 +223,27 @@ const RestaurantMenu = () => {
     });
   }, [id]);
   
-  if (!restaurant) {
+  if (loading) {
     return (
       <div className="min-h-screen flex flex-col">
         <Navbar />
         <main className="flex-grow pt-24 pb-16 flex items-center justify-center">
           <div className="text-center">
-            <h1 className="text-2xl font-bold mb-4">Restaurant not found</h1>
+            <h1 className="text-2xl font-bold mb-4">Loading restaurant...</h1>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (error || !restaurant) {
+    return (
+      <div className="min-h-screen flex flex-col">
+        <Navbar />
+        <main className="flex-grow pt-24 pb-16 flex items-center justify-center">
+          <div className="text-center">
+            <h1 className="text-2xl font-bold mb-4">{error || 'Restaurant not found'}</h1>
             <Link to="/restaurants">
               <Button>Back to Restaurants</Button>
             </Link>
@@ -355,9 +254,15 @@ const RestaurantMenu = () => {
     );
   }
   
-  const menuSections: MenuSection[] = Object.entries(restaurant.menu).map(([key, items]) => ({
-    title: key.charAt(0).toUpperCase() + key.slice(1),
-    items: items as MenuItem[],
+  const menuSections: MenuSection[] = (restaurant.menu || []).map((category) => ({
+    title: category.name,
+    items: (category.items || []).map((item, index) => ({
+      id: `${category.name}-${index}`,
+      name: item.name,
+      price: (item.priceCents || 0) / 100,
+      image: item.imageUrl || 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&q=80&w=300&h=200',
+      description: item.description || 'Freshly prepared dish.',
+    })),
   }));
   
   const handleAddToCart = (item: MenuItem) => {
@@ -460,15 +365,15 @@ const RestaurantMenu = () => {
                 <span>•</span>
                 <div className="flex items-center gap-1">
                   <Clock className="w-4 h-4" />
-                  <span>{restaurant.deliveryTime}</span>
+                  <span>{restaurant.deliveryTime || `${restaurant.deliveryEstimateMinutes?.min ?? 15}-${restaurant.deliveryEstimateMinutes?.max ?? 30} min`}</span>
                 </div>
                 <span>•</span>
                 <div className="flex items-center gap-1">
                   <MapPin className="w-4 h-4" />
-                  <span>{restaurant.distance}</span>
+                  <span>{restaurant.priceRange || '$$'}</span>
                 </div>
                 <span>•</span>
-                <span>{restaurant.priceRange}</span>
+                <span>{restaurant.cuisine || 'Local favorites'}</span>
               </div>
             </div>
           </div>

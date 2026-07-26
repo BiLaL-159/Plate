@@ -100,6 +100,46 @@ test('GET /api/restaurants supports filtering and sorting parameters', async () 
   }
 });
 
+test('GET /api/restaurants/:id returns a serialized restaurant payload', async () => {
+  const originalFindById = Restaurant.findById;
+  Restaurant.findById = async () => ({
+    _id: 'restaurant-id',
+    name: 'Test Kitchen',
+    slug: 'test-kitchen',
+    cuisine: 'Italian',
+    description: 'A cozy spot',
+    tags: ['pizza'],
+    imageUrl: 'https://example.com/image.jpg',
+    address: {
+      line1: '123 Main St',
+      city: 'Seattle',
+      state: 'WA',
+      postalCode: '98101',
+      country: 'US',
+    },
+    priceRange: '$$',
+    deliveryEstimateMinutes: { min: 15, max: 30 },
+    rating: { average: 4.5, count: 20 },
+    status: 'active',
+    menu: [{ name: 'Featured', items: [{ name: 'Pizza', description: 'Cheesy', imageUrl: 'https://example.com/pizza.jpg', priceCents: 1299, isAvailable: true }] }],
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  });
+
+  const server = await createServer();
+
+  try {
+    const response = await request(server, '/api/restaurants/restaurant-id');
+    assert.equal(response.status, 200);
+    assert.equal(response.body.restaurant.name, 'Test Kitchen');
+    assert.equal(response.body.restaurant.deliveryTime, '15-30 min');
+    assert.equal(response.body.restaurant.menu[0].items[0].priceCents, 1299);
+  } finally {
+    Restaurant.findById = originalFindById;
+    server.close();
+  }
+});
+
 test('POST /api/restaurants validates required fields', async () => {
   const originalFindById = User.findById;
   User.findById = async () => ({ _id: 'owner-id', role: 'restaurant_owner' });
