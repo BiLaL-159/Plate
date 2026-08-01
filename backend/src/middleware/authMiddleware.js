@@ -18,13 +18,14 @@ async function authenticate(req, res, next) {
       return res.status(401).json({ message: 'User not found' });
     }
 
-    const user = typeof userDocument.select === 'function'
-      ? await userDocument.select('-password')
-      : userDocument;
+    const user =
+      typeof userDocument.select === 'function'
+        ? await userDocument.select('-password')
+        : userDocument;
 
     req.user = user;
     return next();
-  } catch (error) {
+  } catch {
     return res.status(401).json({ message: 'Invalid or expired token' });
   }
 }

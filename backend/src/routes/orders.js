@@ -6,9 +6,10 @@ const { authenticate } = require('../middleware/authMiddleware');
 
 router.get('/', authenticate, async (req, res, next) => {
   try {
-    const query = req.user.role === 'restaurant_owner'
-      ? { restaurant: { $in: [] } }
-      : { customer: req.user._id };
+    const query =
+      req.user.role === 'restaurant_owner'
+        ? { restaurant: { $in: [] } }
+        : { customer: req.user._id };
 
     if (req.user.role === 'restaurant_owner') {
       const restaurants = await Restaurant.find({ owner: req.user._id }).select('_id');
@@ -35,7 +36,14 @@ router.post('/', authenticate, async (req, res, next) => {
       return res.status(400).json({ message: 'Validation failed' });
     }
 
-    if (!req.body.deliveryAddress || !req.body.deliveryAddress.line1 || !req.body.deliveryAddress.city || !req.body.deliveryAddress.state || !req.body.deliveryAddress.postalCode || !req.body.deliveryAddress.country) {
+    if (
+      !req.body.deliveryAddress ||
+      !req.body.deliveryAddress.line1 ||
+      !req.body.deliveryAddress.city ||
+      !req.body.deliveryAddress.state ||
+      !req.body.deliveryAddress.postalCode ||
+      !req.body.deliveryAddress.country
+    ) {
       return res.status(400).json({ message: 'Validation failed' });
     }
 
@@ -77,7 +85,10 @@ router.get('/:id', authenticate, async (req, res, next) => {
 
     const isCustomer = order.customer.toString() === req.user._id.toString();
     const restaurant = await Restaurant.findById(order.restaurant);
-    const isRestaurantOwner = req.user.role === 'restaurant_owner' && restaurant && restaurant.owner.toString() === req.user._id.toString();
+    const isRestaurantOwner =
+      req.user.role === 'restaurant_owner' &&
+      restaurant &&
+      restaurant.owner.toString() === req.user._id.toString();
 
     if (!isCustomer && !isRestaurantOwner) {
       return res.status(403).json({ message: 'Order access denied' });
@@ -103,7 +114,9 @@ router.patch('/:id/status', authenticate, async (req, res, next) => {
 
     const restaurant = await Restaurant.findById(order.restaurant);
     if (!restaurant || restaurant.owner.toString() !== req.user._id.toString()) {
-      return res.status(403).json({ message: 'You can only update orders for your own restaurant' });
+      return res
+        .status(403)
+        .json({ message: 'You can only update orders for your own restaurant' });
     }
 
     order.transitionTo(req.body.status, req.user._id);

@@ -1,7 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const jwt = require('jsonwebtoken');
-const { once } = require('events');
 
 process.env.MONGODB_URI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/plate-test';
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret';
@@ -86,7 +85,10 @@ test('GET /api/restaurants supports filtering and sorting parameters', async () 
   const server = await createServer();
 
   try {
-    const response = await request(server, '/api/restaurants?cuisine=Italian&status=active&search=Pizza&priceRange=$$&tag=vegan&sortBy=createdAt&sortOrder=desc');
+    const response = await request(
+      server,
+      '/api/restaurants?cuisine=Italian&status=active&search=Pizza&priceRange=$$&tag=vegan&sortBy=createdAt&sortOrder=desc'
+    );
     assert.equal(response.status, 200);
     assert.equal(response.body.restaurants[0].name, 'Filtered Kitchen');
     assert.equal(response.body.pagination.page, 1);
@@ -121,7 +123,20 @@ test('GET /api/restaurants/:id returns a serialized restaurant payload', async (
     deliveryEstimateMinutes: { min: 15, max: 30 },
     rating: { average: 4.5, count: 20 },
     status: 'active',
-    menu: [{ name: 'Featured', items: [{ name: 'Pizza', description: 'Cheesy', imageUrl: 'https://example.com/pizza.jpg', priceCents: 1299, isAvailable: true }] }],
+    menu: [
+      {
+        name: 'Featured',
+        items: [
+          {
+            name: 'Pizza',
+            description: 'Cheesy',
+            imageUrl: 'https://example.com/pizza.jpg',
+            priceCents: 1299,
+            isAvailable: true,
+          },
+        ],
+      },
+    ],
     createdAt: new Date(),
     updatedAt: new Date(),
   });
