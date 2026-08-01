@@ -48,7 +48,9 @@ router.get('/', async (req, res, next) => {
       ];
     }
 
-    const sortField = ['name', 'cuisine', 'rating.average', 'createdAt'].includes(sortBy) ? sortBy : 'createdAt';
+    const sortField = ['name', 'cuisine', 'rating.average', 'createdAt'].includes(sortBy)
+      ? sortBy
+      : 'createdAt';
 
     const [restaurants, total] = await Promise.all([
       Restaurant.find(filter)
@@ -101,13 +103,29 @@ router.get('/', async (req, res, next) => {
 
 router.post('/', authenticate, requireRestaurantOwner, async (req, res, next) => {
   try {
-    const { name, cuisine, description, tags, imageUrl, address, priceRange, deliveryEstimateMinutes, status } = req.body;
+    const {
+      name,
+      cuisine,
+      description,
+      tags,
+      imageUrl,
+      address,
+      priceRange,
+      deliveryEstimateMinutes,
+      status,
+    } = req.body;
 
     if (!name || !cuisine || !address) {
       return res.status(400).json({ message: 'Validation failed' });
     }
 
-    if (!address.line1 || !address.city || !address.state || !address.postalCode || !address.country) {
+    if (
+      !address.line1 ||
+      !address.city ||
+      !address.state ||
+      !address.postalCode ||
+      !address.country
+    ) {
       return res.status(400).json({ message: 'Validation failed' });
     }
 

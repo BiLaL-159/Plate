@@ -13,7 +13,6 @@ const UserSchema = new mongoose.Schema(
   }
 );
 
-
 UserSchema.pre('save', async function (next) {
   if (!this.isModified('password')) {
     return next();
@@ -26,7 +25,6 @@ UserSchema.pre('save', async function (next) {
     next(err);
   }
 });
-
 
 UserSchema.methods.comparePassword = async function (candidatePassword) {
   return await bcrypt.compare(candidatePassword, this.password);

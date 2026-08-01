@@ -69,7 +69,12 @@ const OrderSchema = new mongoose.Schema(
       default: () => `ORD-${Date.now()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
     },
     customer: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
-    restaurant: { type: mongoose.Schema.Types.ObjectId, ref: 'Restaurant', required: true, index: true },
+    restaurant: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Restaurant',
+      required: true,
+      index: true,
+    },
     items: {
       type: [OrderItemSchema],
       validate: {
@@ -110,7 +115,11 @@ OrderSchema.pre('validate', function (next) {
   }
 
   this.pricing.subtotalCents = subtotal;
-  this.pricing.totalCents = subtotal + (this.pricing.deliveryFeeCents || 0) + (this.pricing.serviceFeeCents || 0) + (this.pricing.taxCents || 0);
+  this.pricing.totalCents =
+    subtotal +
+    (this.pricing.deliveryFeeCents || 0) +
+    (this.pricing.serviceFeeCents || 0) +
+    (this.pricing.taxCents || 0);
 
   next();
 });
