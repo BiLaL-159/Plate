@@ -1,11 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { Star, Clock, MapPin, ChevronLeft, Plus, ShoppingCart, Trash, RefreshCw, Bell } from 'lucide-react';
+import { Star, Clock, MapPin, ChevronLeft, Plus, ShoppingCart, Trash } from 'lucide-react';
 import { apiGet } from '@/lib/api';
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import ScrollToTop from '@/components/ScrollToTop';
@@ -36,97 +35,13 @@ interface RestaurantDetail {
   deliveryEstimateMinutes?: { min: number; max: number };
   priceRange?: string;
   description?: string;
-  menu?: Array<{ name: string; description?: string; items: Array<{ name: string; description?: string; imageUrl?: string; priceCents?: number; isAvailable?: boolean }> }>;
+  menu?: Array<{
+    id: string;
+    name: string;
+    description?: string;
+    items: Array<{ id: string; name: string; description?: string; imageUrl?: string; priceCents?: number; isAvailable?: boolean }>;
+  }>;
 }
-
-const OrderStatus = ({ orderId }: { orderId: string | null }) => {
-  const [status, setStatus] = useState<'pending' | 'preparing' | 'ready' | 'delivering' | 'delivered' | null>(null);
-  const [lastUpdate, setLastUpdate] = useState<Date | null>(null);
-
-  useEffect(() => {
-    if (!orderId) return;
-    
-    setStatus('pending');
-    setLastUpdate(new Date());
-    
-    const updateInterval = setInterval(() => {
-      setStatus(currentStatus => {
-        if (!currentStatus) return 'pending';
-        
-        const statusFlow: Record<string, 'pending' | 'preparing' | 'ready' | 'delivering' | 'delivered'> = {
-          'pending': 'preparing',
-          'preparing': 'ready',
-          'ready': 'delivering',
-          'delivering': 'delivered',
-          'delivered': 'delivered'
-        };
-        
-        const newStatus = statusFlow[currentStatus];
-        if (newStatus !== currentStatus) {
-          setLastUpdate(new Date());
-          toast.info(`Order status updated to: ${newStatus.toUpperCase()}`, {
-            icon: <Bell className="h-4 w-4" />
-          });
-        }
-        
-        return newStatus;
-      });
-    }, 30000);
-    
-    return () => clearInterval(updateInterval);
-  }, [orderId]);
-  
-  if (!status || !orderId) return null;
-  
-  const statusColors: Record<string, string> = {
-    'pending': 'bg-yellow-100 text-yellow-800',
-    'preparing': 'bg-blue-100 text-blue-800',
-    'ready': 'bg-green-100 text-green-800',
-    'delivering': 'bg-purple-100 text-purple-800',
-    'delivered': 'bg-gray-100 text-gray-800'
-  };
-  
-  return (
-    <div className="border rounded-lg p-4 mt-4 bg-background shadow-sm">
-      <div className="flex items-center justify-between mb-3">
-        <h3 className="font-medium">Order Status</h3>
-        <Badge variant="outline" className="flex gap-1">
-          <RefreshCw className="h-3 w-3 animate-spin" />
-          Live Updates
-        </Badge>
-      </div>
-      
-      <div>
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-sm text-muted-foreground">Order #{orderId.slice(-4)}</span>
-          <span className="text-sm text-muted-foreground">
-            {lastUpdate ? `Updated: ${lastUpdate.toLocaleTimeString()}` : ''}
-          </span>
-        </div>
-        
-        <div className="flex items-center">
-          <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${statusColors[status]}`}>
-            {status.toUpperCase()}
-          </span>
-          
-          <div className="ml-4 flex-1">
-            <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
-              <div 
-                className="h-full bg-primary transition-all duration-500"
-                style={{ 
-                  width: status === 'pending' ? '20%' : 
-                        status === 'preparing' ? '40%' :
-                        status === 'ready' ? '60%' :
-                        status === 'delivering' ? '80%' : '100%' 
-                }}
-              ></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
 
 const MenuItemCard = ({ item, onAddToCart }: { item: MenuItem; onAddToCart: (item: MenuItem) => void }) => {
   return (
@@ -168,7 +83,6 @@ const RestaurantMenu = () => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<string>('featured');
   const [cartItems, setCartItems] = useState<{ item: MenuItem; quantity: number }[]>([]);
-  const [orderId, setOrderId] = useState<string | null>(null);
   const [restaurant, setRestaurant] = useState<RestaurantDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -256,8 +170,8 @@ const RestaurantMenu = () => {
   
   const menuSections: MenuSection[] = (restaurant.menu || []).map((category) => ({
     title: category.name,
-    items: (category.items || []).map((item, index) => ({
-      id: `${category.name}-${index}`,
+    items: (category.items || []).map((item) => ({
+      id: item.id,
       name: item.name,
       price: (item.priceCents || 0) / 100,
       image: item.imageUrl || 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&q=80&w=300&h=200',
@@ -321,15 +235,11 @@ const RestaurantMenu = () => {
   const totalPrice = cartItems.reduce((total, item) => total + (item.item.price * item.quantity), 0);
   
   const handleCheckout = () => {
-    const newOrderId = `ORD-${Date.now().toString().slice(-6)}`;
-    setOrderId(newOrderId);
-    
     navigate('/checkout', {
       state: {
         cartItems,
         restaurantName: restaurant.name,
         restaurantId: restaurant.id,
-        orderId: newOrderId
       }
     });
   };
@@ -423,9 +333,7 @@ const RestaurantMenu = () => {
                     {restaurant.deliveryTime}
                   </Badge>
                 </div>
-                
-                <OrderStatus orderId={orderId} />
-                
+
                 {cartItems.length > 0 ? (
                   <>
                     <div className="space-y-4 mb-6 max-h-96 overflow-y-auto">
