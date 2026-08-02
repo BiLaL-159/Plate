@@ -16,7 +16,10 @@ router.get('/', authenticate, async (req, res, next) => {
       query.restaurant = { $in: restaurants.map((restaurant) => restaurant._id) };
     }
 
-    const orders = await Order.find(query).sort({ createdAt: -1 }).limit(50);
+    const orders = await Order.find(query)
+      .sort({ createdAt: -1 })
+      .limit(50)
+      .populate('restaurant', 'name imageUrl');
 
     return res.status(200).json({ orders });
   } catch (error) {
@@ -77,14 +80,14 @@ router.post('/', authenticate, async (req, res, next) => {
 
 router.get('/:id', authenticate, async (req, res, next) => {
   try {
-    const order = await Order.findById(req.params.id);
+    const order = await Order.findById(req.params.id).populate('restaurant', 'name imageUrl');
 
     if (!order) {
       return res.status(404).json({ message: 'Order not found' });
     }
 
     const isCustomer = order.customer.toString() === req.user._id.toString();
-    const restaurant = await Restaurant.findById(order.restaurant);
+    const restaurant = await Restaurant.findById(order.restaurant._id || order.restaurant);
     const isRestaurantOwner =
       req.user.role === 'restaurant_owner' &&
       restaurant &&
