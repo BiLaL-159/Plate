@@ -12,8 +12,8 @@ interface DashboardLayoutProps {
 
 const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
   const location = useLocation();
-  const { user, logout } = useAuth();
-  
+  const { logout } = useAuth();
+
   const isActive = (path: string) => {
     return location.pathname === path;
   };
@@ -22,20 +22,6 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
     logout();
     toast.success("Logged out successfully");
   };
-
-  if (!user) {
-    return (
-      <div className="flex items-center justify-center h-screen">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold mb-4">Restaurant Owner Dashboard</h1>
-          <p className="mb-4">You need to be logged in to access the dashboard.</p>
-          <Button asChild>
-            <Link to="/">Go to Homepage</Link>
-          </Button>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="flex min-h-screen bg-gray-50">

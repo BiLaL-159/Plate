@@ -13,6 +13,7 @@ import NotFound from "./pages/NotFound";
 import Dashboard from "./pages/dashboard/Dashboard";
 import RestaurantDetails from "./pages/dashboard/RestaurantDetails";
 import Orders from "./pages/dashboard/Orders";
+import ProtectedRoute from "./components/auth/ProtectedRoute";
 
 const queryClient = new QueryClient();
 
@@ -28,9 +29,30 @@ const App = () => (
             <Route path="/restaurants" element={<Restaurants />} />
             <Route path="/restaurants/:id" element={<RestaurantMenu />} />
             <Route path="/checkout" element={<Checkout />} />
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/dashboard/restaurant" element={<RestaurantDetails />} />
-            <Route path="/dashboard/orders" element={<Orders />} />
+            <Route
+              path="/dashboard"
+              element={
+                <ProtectedRoute role="restaurant_owner">
+                  <Dashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/dashboard/restaurant"
+              element={
+                <ProtectedRoute role="restaurant_owner">
+                  <RestaurantDetails />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/dashboard/orders"
+              element={
+                <ProtectedRoute role="restaurant_owner">
+                  <Orders />
+                </ProtectedRoute>
+              }
+            />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>

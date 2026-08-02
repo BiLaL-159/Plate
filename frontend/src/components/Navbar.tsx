@@ -3,7 +3,8 @@ import React, { useState, useEffect } from 'react';
 import { Utensils, Menu, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import AuthDialog from './auth/AuthDialog';
 import UserMenu from './auth/UserMenu';
@@ -24,7 +25,9 @@ const Navbar = () => {
   const [authDialogView, setAuthDialogView] = useState<'login' | 'signup'>('login');
   const { isAuthenticated, isRestaurantOwner, logout } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
   const isHomePage = location.pathname === '/';
+  const authRedirectTo = (location.state as { authRedirectTo?: string } | null)?.authRedirectTo;
 
   useEffect(() => {
     const handleScroll = () => {
@@ -39,6 +42,22 @@ const Navbar = () => {
       window.removeEventListener('scroll', handleScroll);
     };
   }, [scrolled]);
+
+  useEffect(() => {
+    if (authRedirectTo && !isAuthenticated) {
+      setAuthDialogView('login');
+      setAuthDialogOpen(true);
+      toast.info('Please log in to continue');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authRedirectTo]);
+
+  const closeAuthDialog = () => {
+    setAuthDialogOpen(false);
+    if (isAuthenticated && authRedirectTo) {
+      navigate(authRedirectTo, { replace: true });
+    }
+  };
 
   const openLoginDialog = () => {
     setAuthDialogView('login');
@@ -309,9 +328,9 @@ const Navbar = () => {
         </div>
       </div>
 
-      <AuthDialog 
-        isOpen={authDialogOpen} 
-        onClose={() => setAuthDialogOpen(false)} 
+      <AuthDialog
+        isOpen={authDialogOpen}
+        onClose={closeAuthDialog}
         initialView={authDialogView}
       />
     </>
