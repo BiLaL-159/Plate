@@ -3,6 +3,50 @@ const router = express.Router();
 const Restaurant = require('../models/restaurant');
 const { authenticate, requireRestaurantOwner } = require('../middleware/authMiddleware');
 
+function serializeMenu(menu) {
+  return (menu || []).map((category) => ({
+    id: category._id?.toString?.() || '',
+    name: category.name,
+    description: category.description,
+    sortOrder: category.sortOrder,
+    items: (category.items || []).map((item) => ({
+      id: item._id?.toString?.() || '',
+      name: item.name,
+      description: item.description,
+      imageUrl: item.imageUrl,
+      priceCents: item.priceCents,
+      isAvailable: item.isAvailable,
+    })),
+  }));
+}
+
+function serializeRestaurantDetail(restaurant) {
+  const deliveryEstimateMinutes = restaurant.deliveryEstimateMinutes || { min: 15, max: 30 };
+  const restaurantId = restaurant._id?.toString?.() || restaurant.id?.toString?.() || '';
+
+  return {
+    id: restaurantId,
+    _id: restaurantId,
+    name: restaurant.name,
+    slug: restaurant.slug,
+    cuisine: restaurant.cuisine,
+    description: restaurant.description,
+    tags: restaurant.tags || [],
+    image: restaurant.imageUrl,
+    imageUrl: restaurant.imageUrl,
+    address: restaurant.address,
+    priceRange: restaurant.priceRange,
+    deliveryTime: `${deliveryEstimateMinutes.min}-${deliveryEstimateMinutes.max} min`,
+    deliveryEstimateMinutes,
+    rating: restaurant.rating?.average || 0,
+    ratingCount: restaurant.rating?.count || 0,
+    menu: serializeMenu(restaurant.menu),
+    status: restaurant.status,
+    createdAt: restaurant.createdAt,
+    updatedAt: restaurant.updatedAt,
+  };
+}
+
 router.get('/', async (req, res, next) => {
   try {
     const page = Math.max(1, Number.parseInt(req.query.page || '1', 10));
@@ -150,6 +194,20 @@ router.post('/', authenticate, requireRestaurantOwner, async (req, res, next) =>
   }
 });
 
+router.get('/mine', authenticate, requireRestaurantOwner, async (req, res, next) => {
+  try {
+    const restaurant = await Restaurant.findOne({ owner: req.user._id }).sort({ createdAt: -1 });
+
+    if (!restaurant) {
+      return res.status(200).json({ restaurant: null });
+    }
+
+    return res.status(200).json({ restaurant: serializeRestaurantDetail(restaurant) });
+  } catch (error) {
+    return next(error);
+  }
+});
+
 router.get('/:id', async (req, res, next) => {
   try {
     const restaurant = await Restaurant.findById(req.params.id);
@@ -158,42 +216,7 @@ router.get('/:id', async (req, res, next) => {
       return res.status(404).json({ message: 'Restaurant not found' });
     }
 
-    const deliveryEstimateMinutes = restaurant.deliveryEstimateMinutes || { min: 15, max: 30 };
-    const restaurantId = restaurant._id?.toString?.() || restaurant.id?.toString?.() || '';
-
-    return res.status(200).json({
-      restaurant: {
-        id: restaurantId,
-        _id: restaurantId,
-        name: restaurant.name,
-        slug: restaurant.slug,
-        cuisine: restaurant.cuisine,
-        description: restaurant.description,
-        tags: restaurant.tags || [],
-        image: restaurant.imageUrl,
-        imageUrl: restaurant.imageUrl,
-        address: restaurant.address,
-        priceRange: restaurant.priceRange,
-        deliveryTime: `${deliveryEstimateMinutes.min}-${deliveryEstimateMinutes.max} min`,
-        deliveryEstimateMinutes,
-        rating: restaurant.rating?.average || 0,
-        ratingCount: restaurant.rating?.count || 0,
-        menu: (restaurant.menu || []).map((category) => ({
-          name: category.name,
-          description: category.description,
-          items: (category.items || []).map((item) => ({
-            name: item.name,
-            description: item.description,
-            imageUrl: item.imageUrl,
-            priceCents: item.priceCents,
-            isAvailable: item.isAvailable,
-          })),
-        })),
-        status: restaurant.status,
-        createdAt: restaurant.createdAt,
-        updatedAt: restaurant.updatedAt,
-      },
-    });
+    return res.status(200).json({ restaurant: serializeRestaurantDetail(restaurant) });
   } catch (error) {
     return next(error);
   }
