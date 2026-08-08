@@ -1,15 +1,6 @@
 const mongoose = require('mongoose');
 const crypto = require('crypto');
-
-const ORDER_STATUSES = [
-  'pending',
-  'confirmed',
-  'preparing',
-  'ready',
-  'out_for_delivery',
-  'delivered',
-  'cancelled',
-];
+const { ACTOR_KINDS, ORDER_STATUSES } = require('../domain/orderTransitions');
 
 const PAYMENT_STATUSES = ['pending', 'authorized', 'paid', 'failed', 'refunded'];
 
@@ -50,9 +41,14 @@ const DeliveryAddressSchema = new mongoose.Schema(
   { _id: false }
 );
 
+// One row per Transition. `fromStatus` and `sequence` are required by the order lifecycle
+// rules and by the event contract's envelope; the first row has neither predecessor nor cause.
 const StatusHistorySchema = new mongoose.Schema(
   {
+    fromStatus: { type: String, enum: ORDER_STATUSES },
     status: { type: String, enum: ORDER_STATUSES, required: true },
+    sequence: { type: Number, required: true, min: 0, default: 0 },
+    causedBy: { type: String, enum: ACTOR_KINDS },
     changedAt: { type: Date, default: Date.now },
     changedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   },
@@ -89,7 +85,7 @@ const OrderSchema = new mongoose.Schema(
     status: { type: String, enum: ORDER_STATUSES, default: 'pending', index: true },
     statusHistory: {
       type: [StatusHistorySchema],
-      default: () => [{ status: 'pending' }],
+      default: () => [{ status: 'pending', sequence: 0 }],
     },
     payment: {
       status: { type: String, enum: PAYMENT_STATUSES, default: 'pending' },
@@ -124,10 +120,8 @@ OrderSchema.pre('validate', function (next) {
   next();
 });
 
-OrderSchema.methods.transitionTo = function (status, changedBy) {
-  this.status = status;
-  this.statusHistory.push({ status, changedBy });
-};
+// Status is never assigned directly. Transitions go through applyTransition in
+// src/domain/orderTransitions.js, which is the only thing that knows which moves are legal.
 
 module.exports = mongoose.model('Order', OrderSchema);
 module.exports.ORDER_STATUSES = ORDER_STATUSES;

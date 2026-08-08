@@ -27,13 +27,8 @@ const ORDER_STATUSES = [
 
 type OrderStatus = (typeof ORDER_STATUSES)[number];
 
-const NEXT_STATUS: Partial<Record<OrderStatus, OrderStatus>> = {
-  pending: 'confirmed',
-  confirmed: 'preparing',
-  preparing: 'ready',
-  ready: 'out_for_delivery',
-  out_for_delivery: 'delivered',
-};
+// Statuses only a Courier can move an order out of, which is why an owner sees no action here.
+const AWAITS_COURIER: OrderStatus[] = ['ready', 'out_for_delivery'];
 
 interface OrderItem {
   name: string;
@@ -45,6 +40,9 @@ interface OrderRecord {
   _id: string;
   orderNumber: string;
   status: OrderStatus;
+  // The transitions this owner may cause next. The API is the authority; there is no
+  // client-side transition table.
+  availableTransitions: OrderStatus[];
   items: OrderItem[];
   pricing: { totalCents: number };
   deliveryAddress: {
@@ -79,6 +77,7 @@ const Orders: React.FC = () => {
   const [filter, setFilter] = useState<OrderStatus | 'all'>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
+  const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
 
   useEffect(() => {
     apiGet<{ orders: OrderRecord[] }>('/api/orders')
@@ -88,6 +87,7 @@ const Orders: React.FC = () => {
   }, []);
 
   const handleStatusChange = async (orderId: string, newStatus: OrderStatus) => {
+    setUpdatingOrderId(orderId);
     try {
       const updated = await apiPatch<OrderRecord>(`/api/orders/${orderId}/status`, {
         status: newStatus,
@@ -96,6 +96,8 @@ const Orders: React.FC = () => {
       toast.success(`Order marked as ${formatStatus(newStatus)}`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Unable to update order status');
+    } finally {
+      setUpdatingOrderId(null);
     }
   };
 
@@ -159,8 +161,7 @@ const Orders: React.FC = () => {
             </div>
           ) : (
             filteredOrders.map((order) => {
-              const nextStatus = NEXT_STATUS[order.status];
-              const isTerminal = order.status === 'delivered' || order.status === 'cancelled';
+              const availableTransitions = order.availableTransitions || [];
 
               return (
                 <Card key={order._id} className="overflow-hidden">
@@ -217,30 +218,32 @@ const Orders: React.FC = () => {
                             </p>
                           </div>
 
-                          {!isTerminal && (
+                          {availableTransitions.length > 0 && (
                             <div className="mt-4 flex space-x-2">
-                              {nextStatus && (
+                              {availableTransitions.map((status) => (
                                 <Button
+                                  key={status}
                                   size="sm"
+                                  variant={status === 'cancelled' ? 'destructive' : 'default'}
+                                  disabled={updatingOrderId === order._id}
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    handleStatusChange(order._id, nextStatus);
+                                    handleStatusChange(order._id, status);
                                   }}
                                 >
-                                  Mark as {formatStatus(nextStatus)}
+                                  {status === 'cancelled'
+                                    ? 'Cancel'
+                                    : `Mark as ${formatStatus(status)}`}
                                 </Button>
-                              )}
-                              <Button
-                                size="sm"
-                                variant="destructive"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleStatusChange(order._id, 'cancelled');
-                                }}
-                              >
-                                Cancel
-                              </Button>
+                              ))}
                             </div>
+                          )}
+
+                          {availableTransitions.length === 0 && AWAITS_COURIER.includes(order.status) && (
+                            <p className="mt-4 text-xs text-muted-foreground">
+                              Waiting on the courier. Delivery is caused by the Courier Simulator,
+                              which is not built yet — an owner cannot move an order past Ready.
+                            </p>
                           )}
                         </div>
                       </div>

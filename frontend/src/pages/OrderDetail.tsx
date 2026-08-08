@@ -6,7 +6,8 @@ import Footer from '@/components/Footer';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
-import { apiGet } from '@/lib/api';
+import { toast } from 'sonner';
+import { apiGet, apiPatch } from '@/lib/api';
 
 interface OrderItem {
   name: string;
@@ -18,6 +19,8 @@ interface OrderDetailRecord {
   _id: string;
   orderNumber: string;
   status: string;
+  // The transitions this customer may cause next, per the API's transition table.
+  availableTransitions?: string[];
   createdAt: string;
   restaurant?: { name?: string };
   items: OrderItem[];
@@ -48,6 +51,7 @@ const OrderDetail = () => {
   const [order, setOrder] = useState<OrderDetailRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -68,6 +72,23 @@ const OrderDetail = () => {
       isMounted = false;
     };
   }, [id]);
+
+  const cancelOrder = async () => {
+    if (!id) return;
+
+    setCancelling(true);
+    try {
+      const updated = await apiPatch<OrderDetailRecord>(`/api/orders/${id}/status`, {
+        status: 'cancelled',
+      });
+      setOrder(updated);
+      toast.success('Order cancelled');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Unable to cancel this order');
+    } finally {
+      setCancelling(false);
+    }
+  };
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -100,6 +121,12 @@ const OrderDetail = () => {
                   {formatStatus(order.status)}
                 </span>
               </div>
+
+              {order.availableTransitions?.includes('cancelled') && (
+                <Button variant="destructive" onClick={cancelOrder} disabled={cancelling}>
+                  {cancelling ? 'Cancelling...' : 'Cancel Order'}
+                </Button>
+              )}
 
               <Card>
                 <CardHeader>
