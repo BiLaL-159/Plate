@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Accepted. Amended by [ADR-0004](0004-the-api-owns-transitions-the-worker-owns-consequences.md), which revises what the fulfillment worker does: the API owns state transitions, and the worker owns their consequences. The description of the frontend in the Context section below is also out of date — the client-side status timer it refers to has since been removed.
 
 ## Context
 
