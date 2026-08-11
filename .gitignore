@@ -38,3 +38,5 @@ client/node_modules/
 
 # macOS
 .DS_Store
+# TypeScript build-mode artifacts
+*.tsbuildinfo

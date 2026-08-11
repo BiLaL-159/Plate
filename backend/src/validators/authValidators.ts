@@ -1,6 +1,7 @@
-const USER_ROLES = ['customer', 'restaurant_owner'];
+import type { ValidationRule, ValidationSchema } from '../middleware/validateRequest.js';
+import { USER_ROLES } from '../models/user.js';
 
-function required(fieldName) {
+function required(fieldName: string): ValidationRule {
   return (value) => {
     if (typeof value !== 'string' || value.trim().length === 0) {
       return `${fieldName} is required`;
@@ -10,18 +11,17 @@ function required(fieldName) {
   };
 }
 
-function email(value) {
+const email: ValidationRule = (value) => {
   if (typeof value !== 'string') {
     return null;
   }
 
-  const normalized = value.trim().toLowerCase();
-  const isValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized);
+  const isValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim().toLowerCase());
 
   return isValid ? null : 'Email must be valid';
-}
+};
 
-function minLength(fieldName, length) {
+function minLength(fieldName: string, length: number): ValidationRule {
   return (value) => {
     if (typeof value !== 'string' || value.trim().length === 0) {
       return null;
@@ -35,28 +35,24 @@ function minLength(fieldName, length) {
   };
 }
 
-function role(value) {
+const role: ValidationRule = (value) => {
   if (typeof value !== 'string' || value.trim().length === 0) {
     return null;
   }
 
-  return USER_ROLES.includes(value) ? null : 'Role must be customer or restaurant_owner';
-}
+  return USER_ROLES.includes(value as (typeof USER_ROLES)[number])
+    ? null
+    : 'Role must be customer or restaurant_owner';
+};
 
-const signupSchema = {
+export const signupSchema: ValidationSchema = {
   name: [required('Name'), minLength('Name', 2)],
   email: [required('Email'), email],
   password: [required('Password'), minLength('Password', 8)],
   role: [required('Role'), role],
 };
 
-const loginSchema = {
+export const loginSchema: ValidationSchema = {
   email: [required('Email'), email],
   password: [required('Password')],
-};
-
-module.exports = {
-  signupSchema,
-  loginSchema,
-  USER_ROLES,
 };

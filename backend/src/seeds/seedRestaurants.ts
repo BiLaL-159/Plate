@@ -1,6 +1,6 @@
-const mongoose = require('mongoose');
-const Restaurant = require('../models/restaurant');
-const User = require('../models/user');
+import mongoose from 'mongoose';
+import Restaurant from '../models/restaurant.js';
+import User from '../models/user.js';
 
 const SAMPLE_RESTAURANTS = [
   {
@@ -134,22 +134,21 @@ const SAMPLE_RESTAURANTS = [
   },
 ];
 
-async function seedRestaurants() {
-  const uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/plate';
+async function seedRestaurants(): Promise<void> {
+  const uri = process.env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017/plate';
   await mongoose.connect(uri);
 
-  const owner = await User.findOne({ role: 'restaurant_owner' });
+  let owner = await User.findOne({ role: 'restaurant_owner' });
   if (!owner) {
-    const createdOwner = await User.create({
+    owner = await User.create({
       name: 'Restaurant Admin',
       email: 'owner@plate.app',
       password: 'change-me-123',
       role: 'restaurant_owner',
     });
-    console.log('Created seed owner', createdOwner._id.toString());
+    console.log('Created seed owner', owner._id.toString());
   }
 
-  const ownerRecord = await User.findOne({ role: 'restaurant_owner' });
   const existingCount = await Restaurant.countDocuments();
   if (existingCount > 0) {
     console.log('Restaurants already exist, skipping seed');
@@ -159,7 +158,7 @@ async function seedRestaurants() {
 
   const restaurants = SAMPLE_RESTAURANTS.map((restaurant) => ({
     ...restaurant,
-    owner: ownerRecord._id,
+    owner: owner._id,
   }));
 
   await Restaurant.insertMany(restaurants);

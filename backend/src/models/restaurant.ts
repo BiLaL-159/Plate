@@ -1,9 +1,12 @@
-const mongoose = require('mongoose');
+import mongoose, { Schema, type HydratedDocument, type Model, type Types } from 'mongoose';
 
-const PRICE_RANGES = ['$', '$$', '$$$', '$$$$'];
-const RESTAURANT_STATUSES = ['draft', 'active', 'paused', 'archived'];
+export const PRICE_RANGES = ['$', '$$', '$$$', '$$$$'] as const;
+export type PriceRange = (typeof PRICE_RANGES)[number];
 
-function slugify(value) {
+export const RESTAURANT_STATUSES = ['draft', 'active', 'paused', 'archived'] as const;
+export type RestaurantStatus = (typeof RESTAURANT_STATUSES)[number];
+
+function slugify(value: string): string {
   return value
     .trim()
     .toLowerCase()
@@ -11,7 +14,52 @@ function slugify(value) {
     .replace(/(^-|-$)/g, '');
 }
 
-const AddressSchema = new mongoose.Schema(
+export interface Address {
+  line1: string;
+  line2?: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string;
+}
+
+export interface MenuItemAttributes {
+  name: string;
+  description?: string;
+  imageUrl?: string;
+  priceCents: number;
+  isAvailable: boolean;
+}
+
+export interface MenuCategoryAttributes {
+  name: string;
+  description?: string;
+  sortOrder: number;
+  items: Types.DocumentArray<MenuItemAttributes>;
+}
+
+export interface RestaurantAttributes {
+  owner: Types.ObjectId;
+  name: string;
+  slug: string;
+  description?: string;
+  cuisine: string;
+  tags: string[];
+  imageUrl?: string;
+  address: Address;
+  priceRange: PriceRange;
+  deliveryEstimateMinutes: { min: number; max: number };
+  rating: { average: number; count: number };
+  status: RestaurantStatus;
+  menu: Types.DocumentArray<MenuCategoryAttributes>;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export type RestaurantDocument = HydratedDocument<RestaurantAttributes>;
+type RestaurantModel = Model<RestaurantAttributes>;
+
+const AddressSchema = new Schema<Address>(
   {
     line1: { type: String, required: true, trim: true },
     line2: { type: String, trim: true },
@@ -23,7 +71,7 @@ const AddressSchema = new mongoose.Schema(
   { _id: false }
 );
 
-const MenuItemSchema = new mongoose.Schema(
+const MenuItemSchema = new Schema<MenuItemAttributes>(
   {
     name: { type: String, required: true, trim: true, maxlength: 120 },
     description: { type: String, trim: true, maxlength: 500 },
@@ -34,7 +82,7 @@ const MenuItemSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-const MenuCategorySchema = new mongoose.Schema(
+const MenuCategorySchema = new Schema<MenuCategoryAttributes>(
   {
     name: { type: String, required: true, trim: true, maxlength: 80 },
     description: { type: String, trim: true, maxlength: 300 },
@@ -44,16 +92,16 @@ const MenuCategorySchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-const RestaurantSchema = new mongoose.Schema(
+const RestaurantSchema = new Schema<RestaurantAttributes, RestaurantModel>(
   {
-    owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    owner: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     name: { type: String, required: true, trim: true, maxlength: 120 },
     slug: {
       type: String,
       required: true,
       trim: true,
       lowercase: true,
-      default() {
+      default(this: RestaurantAttributes) {
         return slugify(this.name);
       },
     },
@@ -93,6 +141,9 @@ RestaurantSchema.pre('validate', function (next) {
   next();
 });
 
-module.exports = mongoose.model('Restaurant', RestaurantSchema);
-module.exports.PRICE_RANGES = PRICE_RANGES;
-module.exports.RESTAURANT_STATUSES = RESTAURANT_STATUSES;
+const Restaurant = mongoose.model<RestaurantAttributes, RestaurantModel>(
+  'Restaurant',
+  RestaurantSchema
+);
+
+export default Restaurant;
